@@ -1,2 +1,14 @@
-# Stock_pulse-lite
-Retail sales intelligence dashboard with Exploratory Data Analysis (EDA), ML revenue prediction and RAG assistant
+# StockPulse Lite 
+ 
+Small business sales intelligence: EDA dashboard, revenue prediction, RAG assistant. 
+ 
+## Problem Statement 
+## Dataset 
+## Features 
+## Architecture 
+## Setup Instructions 
+## API Endpoints 
+## Model Results 
+## Screenshots 
+## Deployment Links 
+## Team
