@@ -1,0 +1,19 @@
+{
+  "train_months": 19,
+  "test_months": 3,
+  "features": [
+    "rev_lag_1",
+    "rev_lag_2",
+    "orders_lag_1",
+    "rev_roll_3"
+  ],
+  "naive_baseline": {
+    "mae": 420462.44,
+    "rmse": 525634.74
+  },
+  "linear_regression": {
+    "mae": 303828.24,
+    "rmse": 338315.41,
+    "r2": 0.0302
+  }
+}
