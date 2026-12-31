@@ -18,3 +18,7 @@ backend/faiss_index/
  
 # Notebooks 
 .ipynb_checkpoints/
+
+__pycache__/
+*.py[cod]
+.venv/
