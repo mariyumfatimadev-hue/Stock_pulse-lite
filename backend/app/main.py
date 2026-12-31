@@ -76,10 +76,20 @@ def summary() -> dict[str, Any]:
         "customers_count": int(len(customers)),
     }
 
-
 @app.get("/api/products/watchlist")
-def products_watchlist(limit: int = Query(default=10, ge=1, le=100)) -> dict[str, Any]:
+def products_watchlist(
+    limit: int = Query(default=10, ge=1, le=100),
+    search: str | None = Query(default=None),
+) -> dict[str, Any]:
     products = _load_csv("product_sales.csv")
+    if search and search.strip():
+        q = search.strip().lower()
+        cols = [c for c in ["stockcode", "StockCode", "stock_code", "description", "Description"] if c in products.columns]
+        if cols:
+            mask = pd.Series(False, index=products.index)
+            for c in cols:
+                mask = mask | products[c].astype(str).str.lower().str.contains(q, na=False)
+            products = products[mask]
     return {
         "metric_basis": "gross_revenue_no_cogs",
         "items": products.head(limit).to_dict(orient="records"),
