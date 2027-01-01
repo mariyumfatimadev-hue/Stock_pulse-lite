@@ -1,10 +1,10 @@
 from pathlib import Path
 from typing import Any
-
+import os
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.app.rag import ask_rag
 
@@ -17,12 +17,14 @@ app = FastAPI(
     version="1.0",
 )
 
+_origins = os.getenv(
+    "CORS_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173,https://your-frontend.vercel.app"
+).split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=[o.strip() for o in _origins if o.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -31,6 +33,14 @@ app.add_middleware(
 
 class AskRequest(BaseModel):
     question: str
+
+
+class PredictRequest(BaseModel):
+    horizon_days: int = Field(default=30, ge=1, le=365)
+    rev_lag_1: float | None = None
+    rev_lag_2: float | None = None
+    orders_lag_1: float | None = None
+    rev_roll_3: float | None = None
 
 
 def _load_csv(filename: str) -> pd.DataFrame:
@@ -76,28 +86,18 @@ def summary() -> dict[str, Any]:
         "customers_count": int(len(customers)),
     }
 
+
 @app.get("/api/products/watchlist")
-def products_watchlist(
-    limit: int = Query(default=10, ge=1, le=100),
-    search: str | None = Query(default=None),
-) -> dict[str, Any]:
+def products_watchlist(limit: int = Query(default=10, ge=1, le=100)) -> dict[str, Any]:
     products = _load_csv("product_sales.csv")
-    if search and search.strip():
-        q = search.strip().lower()
-        cols = [c for c in ["stockcode", "StockCode", "stock_code", "description", "Description"] if c in products.columns]
-        if cols:
-            mask = pd.Series(False, index=products.index)
-            for c in cols:
-                mask = mask | products[c].astype(str).str.lower().str.contains(q, na=False)
-            products = products[mask]
     return {
         "metric_basis": "gross_revenue_no_cogs",
         "items": products.head(limit).to_dict(orient="records"),
     }
 
 
-@app.get("/api/predict")
-def predict_baseline(horizon_days: int = Query(default=30, ge=1, le=365)) -> dict[str, Any]:
+@app.post("/api/predict")
+def predict_baseline(payload: PredictRequest) -> dict[str, Any]:
     products = _load_csv("product_sales.csv")
     rev_col = next(
         (c for c in ["gross_revenue", "revenue", "total_revenue", "sales"] if c in products.columns),
@@ -106,7 +106,13 @@ def predict_baseline(horizon_days: int = Query(default=30, ge=1, le=365)) -> dic
     current_total = float(products[rev_col].sum()) if rev_col else 0.0
     return {
         "metric_basis": "gross_revenue_no_cogs",
-        "horizon_days": horizon_days,
+        "horizon_days": payload.horizon_days,
         "baseline_gross_revenue": round(current_total, 2),
+        "received_features": {
+            "rev_lag_1": payload.rev_lag_1,
+            "rev_lag_2": payload.rev_lag_2,
+            "orders_lag_1": payload.orders_lag_1,
+            "rev_roll_3": payload.rev_roll_3,
+        },
         "note": "Baseline reference only; no COGS or profit columns exist in Online Retail II.",
     }
