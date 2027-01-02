@@ -17,7 +17,7 @@ RUN pip install --upgrade pip \
 COPY backend /app/backend
 COPY scripts /app/scripts
 COPY reports /app/reports
-COPY data/README.md /app/data/README.md
+#COPY data/README.md /app/data/README.md
 
 # The embedding model is downloaded on first assistant request if it is not cached.
 EXPOSE 8000
